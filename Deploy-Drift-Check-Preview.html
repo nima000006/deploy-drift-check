@@ -1,0 +1,95 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy Drift Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eaf1ff;background:#0e1524;font:16px/1.65 Tahoma,Arial,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 86% 0%,#224a50,transparent 58%)}
+main{width:min(94%,880px);margin:38px auto}h1{font-size:clamp(28px,5vw,47px);line-height:1.13;margin:10px 0}h2{font-size:18px;margin:0 0 7px}.tag{border:1px solid #458276;background:#1a3e45;border-radius:20px;padding:4px 12px;color:#b1fae1}
+p,li{color:#c4d2ec}.cards{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.card{background:#152339;border:1px solid #35516a;border-radius:17px;padding:20px}.fields{display:flex;flex-flow:column;gap:10px}textarea{width:100%;min-height:110px;border:1px solid #547792;background:#0c192b;color:inherit;padding:12px;border-radius:8px;font:inherit;resize:vertical}button{font:inherit;font-weight:bold;border:0;border-radius:8px;padding:8px 13px;color:#092325;background:#83e5c7;cursor:pointer}button.secondary{color:#def0ff;background:#263f58}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px}.steps{display:flex;gap:6px;flex-wrap:wrap}.muted{font-size:13px}.result{min-height:3em;overflow-wrap:anywhere}code,output{direction:ltr;unicode-bidi:isolate}output{color:#a7f5de}ol{padding-inline-start:24px}@media(max-width:650px){main{margin:22px auto}.cards{grid-template-columns:1fr}}
+</style>
+<main><header><span class="tag">پیش‌نمایش تعاملی آفلاین · انتشار شبیه‌سازی‌شده</span><h1 dir="ltr">Deploy Drift Check</h1><p>وقتی کاربر فرم را باز گذاشته و نسخهٔ جدید منتشر می‌شود، مرحلهٔ بعد و متن فرم چه می‌شوند؟</p></header>
+<div class="cards"><section class="card fields"><h2>فرم نمونه</h2><p class="muted">نسخهٔ تب: <output id="page" data-testid="page"></output> · نسخهٔ سرور: <output id="live"></output></p>
+<label for="draft">متن ذخیره‌نشده</label><textarea id="draft" maxlength="1000" placeholder="یک متن آزمایشی بنویس…"></textarea>
+<label><input id="recover" type="checkbox" checked> بازیابی امن فعال باشد</label>
+<div class="steps"><button class="secondary" id="deploy" type="button">۱. انتشار نسخهٔ دوم</button><button id="next" type="button">۲. مرحلهٔ بعد</button><button class="secondary" id="reset" type="button">از اول</button></div>
+<p class="result" id="result" role="status" aria-live="polite"></p></section>
+<aside class="card"><h2>چی رو تست کنیم؟</h2><ol><li>یه متن آزمایشی وارد کن.</li><li>نسخهٔ دوم رو منتشر کن. تب هنوز روی نسخهٔ اول می‌مونه.</li><li>«مرحلهٔ بعد» رو بزن. قطعهٔ قدیمی پیدا نمی‌شه و بازیابی، متن رو نگه می‌داره.</li></ol><p class="muted">برای مقایسه، بعد از «از اول» بازیابی رو خاموش کن و دوباره مراحل رو انجام بده.</p><p class="muted">این فرم چیزی ارسال نمی‌کند؛ فقط برای نمایش رفتار نسخه‌هاست.</p></aside></div>
+</main>
+<script type="module">const draftKey='deploy-drift:v1';
+function recoveryDecision(page, live, enabled, attempted) {
+  if (!enabled) return 'disabled';
+  if (!live || page===live) return 'not-version-skew';
+  if (attempted===live) return 'already-tried';
+  return 'reload';
+}
+function stash(storage, draft, target) {
+  storage.setItem(draftKey, JSON.stringify({draft, attempted: target}));
+}
+function restore(storage) {
+  try {
+    const parsed=JSON.parse(storage.getItem(draftKey) ?? '{}');
+    return {draft: typeof parsed.draft==='string'?parsed.draft:'', attempted: typeof parsed.attempted==='string'?parsed.attempted:''};
+  } catch { return {draft:'', attempted:''}; }
+}
+
+
+let live='v1', shown='v1';
+const saved=new Map();
+const env={
+storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},
+page:async()=>shown, live:async()=>live, deploy:async()=>live='v2', reset:async()=>live='v1',
+load:async version=>{if(version!==live)throw Error('Simulated 404');return {title:version==='v2'?'Version 2':'Version 1'};},
+reload:async()=>{shown=live;return true;}
+};
+const $=id=>document.getElementById(id);
+let page=await env.page();
+const render=(live)=>{$('page').value=page;$('live').value=live;$('deploy').disabled=live==='v2';};
+const setStatus=(status,message)=>{$('result').dataset.state=status;$('result').textContent=message;};
+const fromStorage=restore(env.storage);
+$('draft').value=fromStorage.draft;
+let busy=false;
+render(await env.live());
+async function next() {
+  if(busy)return;
+  busy=true;$('next').disabled=true;$('deploy').disabled=true;$('reset').disabled=true;
+  try {
+    const chunk=await env.load(page);
+    setStatus('complete','مرحلهٔ بعد باز شد: '+chunk.title);
+  } catch {
+    const live=await env.live().catch(()=>null);
+    if(live)render(live);
+    const decision=recoveryDecision(page, live, $('recover').checked, restore(env.storage).attempted);
+    if(decision==='reload'){
+      try {
+        stash(env.storage,$('draft').value,live);
+        setStatus('recovering','نسخهٔ تازه شناسایی شد؛ متن محفوظ است.');
+        if(await env.reload()){ // Inline preview returns refreshed document state without real navigation.
+          page=await env.page();$('draft').value=restore(env.storage).draft;render(await env.live());
+          setStatus('restored','نسخهٔ جدید بارگذاری شد و متن برگشت. دوباره «مرحلهٔ بعد» رو بزن.');
+        }
+      } catch {
+        setStatus('blocked','بازیابی ممکن نشد. برای جلوگیری از حذف متن، صفحه تازه نمی‌شود.');
+      }
+    } else {
+      setStatus('blocked','قطعهٔ مرحلهٔ بعد باز نشد. صفحه خودکار تازه نمی‌شود.');
+    }
+  } finally {busy=false;$('next').disabled=false;$('deploy').disabled=$('live').value==='v2';$('reset').disabled=false;}
+}
+$('next').addEventListener('click',next);
+$('deploy').addEventListener('click',async()=>{
+  if(busy)return;
+  busy=true;$('deploy').disabled=true;$('next').disabled=true;$('reset').disabled=true;
+  try{render(await env.deploy());setStatus('deployed','نسخهٔ دوم روی سروره؛ این تب هنوز تازه نشده.');}
+  catch{setStatus('blocked','تغییر نسخه ممکن نشد.');}
+  finally{busy=false;$('deploy').disabled=$('live').value==='v2';$('next').disabled=false;$('reset').disabled=false;}
+});
+$('reset').addEventListener('click',async()=>{
+  if(busy)return;
+  busy=true;$('reset').disabled=true;
+  try{
+    await env.reset();env.storage.removeItem(draftKey);
+    if(await env.reload()){page=await env.page();$('draft').value='';$('recover').checked=true;render(await env.live());setStatus('idle','');}
+  } catch{setStatus('blocked','شروع دوباره ممکن نشد.');}
+  finally{busy=false;$('reset').disabled=false;}
+});
+if(fromStorage.attempted===page)setStatus('restored','نسخهٔ جدید بارگذاری شد و متن برگشت. دوباره «مرحلهٔ بعد» رو بزن.');
+</script>
+</html>

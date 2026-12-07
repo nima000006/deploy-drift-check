@@ -1,0 +1,17 @@
+{
+  "entry.js": {
+    "file": "assets/entry-7BIYNEqh.js",
+    "name": "entry",
+    "src": "entry.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "next.js"
+    ]
+  },
+  "next.js": {
+    "file": "assets/next-9A9d-L-A.js",
+    "name": "next",
+    "src": "next.js",
+    "isDynamicEntry": true
+  }
+}
