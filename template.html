@@ -1,0 +1,17 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy Drift Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eaf1ff;background:#0e1524;font:16px/1.65 Tahoma,Arial,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 86% 0%,#224a50,transparent 58%)}
+main{width:min(94%,880px);margin:38px auto}h1{font-size:clamp(28px,5vw,47px);line-height:1.13;margin:10px 0}h2{font-size:18px;margin:0 0 7px}.tag{border:1px solid #458276;background:#1a3e45;border-radius:20px;padding:4px 12px;color:#b1fae1}
+p,li{color:#c4d2ec}.cards{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.card{background:#152339;border:1px solid #35516a;border-radius:17px;padding:20px}.fields{display:flex;flex-flow:column;gap:10px}textarea{width:100%;min-height:110px;border:1px solid #547792;background:#0c192b;color:inherit;padding:12px;border-radius:8px;font:inherit;resize:vertical}button{font:inherit;font-weight:bold;border:0;border-radius:8px;padding:8px 13px;color:#092325;background:#83e5c7;cursor:pointer}button.secondary{color:#def0ff;background:#263f58}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px}.steps{display:flex;gap:6px;flex-wrap:wrap}.muted{font-size:13px}.result{min-height:3em;overflow-wrap:anywhere}code,output{direction:ltr;unicode-bidi:isolate}output{color:#a7f5de}ol{padding-inline-start:24px}@media(max-width:650px){main{margin:22px auto}.cards{grid-template-columns:1fr}}
+</style>
+<main><header><span class="tag">__MODE__</span><h1 dir="ltr">Deploy Drift Check</h1><p>وقتی کاربر فرم را باز گذاشته و نسخهٔ جدید منتشر می‌شود، مرحلهٔ بعد و متن فرم چه می‌شوند؟</p></header>
+<div class="cards"><section class="card fields"><h2>فرم نمونه</h2><p class="muted">نسخهٔ تب: <output id="page" data-testid="page"></output> · نسخهٔ سرور: <output id="live"></output></p>
+<label for="draft">متن ذخیره‌نشده</label><textarea id="draft" maxlength="1000" placeholder="یک متن آزمایشی بنویس…"></textarea>
+<label><input id="recover" type="checkbox" checked> بازیابی امن فعال باشد</label>
+<div class="steps"><button class="secondary" id="deploy" type="button">۱. انتشار نسخهٔ دوم</button><button id="next" type="button">۲. مرحلهٔ بعد</button><button class="secondary" id="reset" type="button">از اول</button></div>
+<p class="result" id="result" role="status" aria-live="polite"></p></section>
+<aside class="card"><h2>چی رو تست کنیم؟</h2><ol><li>یه متن آزمایشی وارد کن.</li><li>نسخهٔ دوم رو منتشر کن. تب هنوز روی نسخهٔ اول می‌مونه.</li><li>«مرحلهٔ بعد» رو بزن. قطعهٔ قدیمی پیدا نمی‌شه و بازیابی، متن رو نگه می‌داره.</li></ol><p class="muted">برای مقایسه، بعد از «از اول» بازیابی رو خاموش کن و دوباره مراحل رو انجام بده.</p><p class="muted">این فرم چیزی ارسال نمی‌کند؛ فقط برای نمایش رفتار نسخه‌هاست.</p></aside></div>
+</main>
+<script type="module">__SCRIPT__</script>
+</html>
